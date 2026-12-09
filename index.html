@@ -43,6 +43,9 @@ output { color:var(--muted); font-size:12px; }
 .layer[aria-pressed="false"] .thumb { opacity:.45; }
 .state { font-size:12px; color:var(--muted); }
 .layer[aria-pressed="true"] .state { color:var(--accent); }
+.original { margin:32px 0 0; grid-column:1; }
+.original figcaption { margin-bottom:10px; font-weight:600; }
+.original img { display:block; width:100%; height:auto; border-radius:8px; }
 #error { color:#842e22; }
 @media(max-width:760px) { .workspace { grid-template-columns:1fr; } .layer-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:400px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .layer { grid-template-columns:32px 1fr auto; gap:5px; font-size:13px; } .thumb { width:32px; height:32px; } }
@@ -65,6 +68,10 @@ output { color:var(--muted); font-size:12px; }
     <div class="panel-heading"><h2 id="layers-title">图层</h2><output id="count" aria-live="polite"></output></div>
     <div id="layer-list" class="layer-list"></div>
   </aside>
+  <figure class="original">
+    <figcaption>拆分前原图</figcaption>
+    <img src="original.png" width="1448" height="1086" alt="拆分前的室内场景，包含墨蓝扶手椅、龟背竹、落地灯、矮柜和地毯" loading="lazy">
+  </figure>
 </div>
 </main>
 <script>
