@@ -11,7 +11,8 @@ main { max-width:1250px; padding:clamp(18px,4vw,56px); margin:auto; }
 header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:16px; padding-bottom:22px; border-bottom:1px solid var(--line); margin-bottom:24px; }
 h1 { font:600 clamp(26px,4vw,44px)/1.2 "Songti SC","Noto Serif CJK SC",serif; margin:0; }
 h2 { font-size:16px; margin:0; }
-.actions { display:flex; gap:8px; }
+.actions { display:flex; gap:8px; flex-wrap:wrap; }
+.toolbar { display:flex; flex-wrap:wrap; gap:12px 20px; }
 button { font:inherit; color:inherit; cursor:pointer; }
 .actions button { border:1px solid var(--line); padding:8px 16px; border-radius:6px; background:transparent; }
 .actions button[aria-pressed="true"] { background:var(--accent); color:white; border-color:var(--accent); }
@@ -20,8 +21,10 @@ button:focus-visible { outline:2px solid #43694a; outline-offset:3px; }
 .stage, .cutout, .thumb { background-color:#f2eee6; background-image:conic-gradient(#e6e0d5 25%,transparent 0 50%,#e6e0d5 0 75%,transparent 0); background-size:20px 20px; }
 .stage { position:relative; aspect-ratio:4/3; overflow:hidden; border-radius:8px; outline:1px solid var(--line); isolation:isolate; }
 .stage img { position:absolute; inset:0; width:100%; height:100%; transition:opacity 180ms ease; }
-.stage img.off { opacity:0; }
-.stage img.off, .stage img:not(.off) { pointer-events:none; }
+.stage[data-source="gemini"] { aspect-ratio:16/9; }
+.stage .placed { position:absolute; overflow:hidden; pointer-events:none; transition:opacity 180ms ease; }
+.stage .placed img, .stage > img { pointer-events:none; }
+.stage .off { opacity:0; }
 .stage[hidden], .tiles[hidden] { display:none; }
 .tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .tiles:not([hidden]),.stage:not([hidden]) { animation:appear 220ms ease-out; }
@@ -55,12 +58,18 @@ output { color:var(--muted); font-size:12px; }
 <header>
   <h1>室内场景图层演示</h1>
   <a href="compare.html" style="color:var(--accent)">查看 Gemini 对比</a>
+  <div class="toolbar">
+  <div class="actions" role="group" aria-label="图层来源">
+    <button type="button" data-source="gpt" aria-pressed="true">ChatGPT</button>
+    <button type="button" data-source="gemini" aria-pressed="false">Gemini</button>
+  </div>
   <div class="actions" role="group" aria-label="视图">
     <button type="button" id="assemble" aria-pressed="true">合回原位</button>
     <button type="button" id="expand" aria-pressed="false">展开全部</button>
   </div>
+  </div>
 </header>
-<p id="error" role="alert" hidden>部分图层加载失败。请将 HTML 和六张 PNG 放在同一个文件夹后重新打开。</p>
+<p id="error" role="alert" hidden>部分图层加载失败，请刷新页面重试。</p>
 <div class="workspace">
   <section id="stage" class="stage" role="img" aria-label="重组后的室内场景"></section>
   <section id="tiles" class="tiles" aria-label="展开后的图层" hidden></section>
@@ -74,14 +83,15 @@ output { color:var(--muted); font-size:12px; }
   </figure>
 </div>
 </main>
+<script src="gemini/results.js"></script>
 <script>
 const layers = [
-  ['背景', '01-background', [0, 0, 1448, 1086]],
-  ['地毯', '02-rug', [6, 872, 1442, 1067]],
-  ['矮柜', '03-sideboard', [530, 547, 891, 809]],
-  ['落地灯', '04-floor-lamp', [1175, 204, 1404, 932]],
-  ['扶手椅', '05-armchair', [108, 495, 600, 978]],
-  ['龟背竹', '06-monstera', [713, 396, 1225, 905]],
+  ['背景', '01-background', [0, 0, 1448, 1086], [0, 0, 2688, 1512]],
+  ['地毯', '02-rug', [6, 872, 1442, 1067], [78, 360, 2609, 1153], [2, 90, 96, 9]],
+  ['矮柜', '03-sideboard', [530, 547, 891, 809], [543, 239, 2144, 1361], [37, 61, 26, 30]],
+  ['落地灯', '04-floor-lamp', [1175, 204, 1404, 932], [1132, 71, 1556, 1441], [84, 21, 12, 75]],
+  ['扶手椅', '05-armchair', [108, 495, 600, 978], [729, 176, 1955, 1375], [8, 47, 32, 49]],
+  ['龟背竹', '06-monstera', [713, 396, 1225, 905], [651, 74, 2050, 1462], [48, 40, 29, 55]],
 ];
 const stage = document.querySelector('#stage');
 const tiles = document.querySelector('#tiles');
@@ -106,50 +116,84 @@ function preview(image, bounds, limit) {
   return canvas;
 }
 
-for (const [name, file, bounds] of layers) {
-  const image = new Image();
-  image.alt = '';
-  image.addEventListener('error', () => { document.querySelector('#error').hidden = false; });
-  stage.append(image);
-
-  const tile = document.createElement('figure');
-  tile.className = 'tile';
-  const cutout = document.createElement('div');
-  cutout.className = 'cutout';
-  cutout.append(preview(image, bounds, 500));
-  const caption = document.createElement('figcaption');
-  caption.textContent = name;
-  tile.append(cutout, caption);
-  tiles.append(tile);
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'layer';
-  button.setAttribute('aria-pressed', 'true');
-  button.setAttribute('aria-label', name);
-  const thumb = document.createElement('span');
-  thumb.className = 'thumb';
-  thumb.append(preview(image, bounds, 76));
-  const label = document.createElement('span');
-  label.textContent = name;
-  const state = document.createElement('span');
-  state.className = 'state';
-  state.textContent = '显示';
-  button.append(thumb, label, state);
-  list.prepend(button);
-
-  button.addEventListener('click', () => {
-    const show = !visible.has(name);
-    if (show) visible.add(name);
-    else visible.delete(name);
-    button.setAttribute('aria-pressed', String(show));
-    state.textContent = show ? '显示' : '隐藏';
-    image.classList.toggle('off', !show);
-    tile.classList.toggle('off', !show);
-    caption.textContent = show ? name : name + '（已隐藏）';
-    updateCount();
+function placeImage(image, bounds, frame) {
+  const placed = document.createElement('div');
+  placed.className = 'placed';
+  const [x, y, width, height] = frame;
+  Object.assign(placed.style, { left: x + '%', top: y + '%', width: width + '%', height: height + '%' });
+  const [left, top, right, bottom] = bounds;
+  const cropWidth = right - left;
+  const cropHeight = bottom - top;
+  Object.assign(image.style, {
+    left: -100 * left / cropWidth + '%',
+    top: -100 * top / cropHeight + '%',
+    width: 100 * 2688 / cropWidth + '%',
+    height: 100 * 1512 / cropHeight + '%',
   });
-  image.src = file + '.png';
+  placed.append(image);
+  return placed;
+}
+
+function renderLayers(source) {
+  const gemini = source === 'gemini';
+  document.querySelector('#error').hidden = true;
+  stage.dataset.source = source;
+  stage.replaceChildren();
+  tiles.replaceChildren();
+  list.replaceChildren();
+  for (const [name, file, gptBounds, geminiBounds, frame] of layers) {
+    const bounds = gemini ? geminiBounds : gptBounds;
+    const path = gemini ? geminiResults[file].file : file + '.png';
+    const image = new Image();
+    image.alt = '';
+    image.addEventListener('error', () => {
+      if (image.isConnected) document.querySelector('#error').hidden = false;
+    });
+    const stageLayer = gemini && frame ? placeImage(image, bounds, frame) : image;
+    stage.append(stageLayer);
+
+    const tile = document.createElement('figure');
+    tile.className = 'tile';
+    const cutout = document.createElement('div');
+    cutout.className = 'cutout';
+    cutout.append(preview(image, bounds, 500));
+    const caption = document.createElement('figcaption');
+    caption.textContent = name;
+    tile.append(cutout, caption);
+    tiles.append(tile);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'layer';
+    button.setAttribute('aria-label', name);
+    const thumb = document.createElement('span');
+    thumb.className = 'thumb';
+    thumb.append(preview(image, bounds, 76));
+    const label = document.createElement('span');
+    label.textContent = name;
+    const state = document.createElement('span');
+    state.className = 'state';
+    button.append(thumb, label, state);
+    list.prepend(button);
+
+    function updateLayer() {
+      const show = visible.has(name);
+      button.setAttribute('aria-pressed', String(show));
+      state.textContent = show ? '显示' : '隐藏';
+      stageLayer.classList.toggle('off', !show);
+      tile.classList.toggle('off', !show);
+      caption.textContent = show ? name : name + '（已隐藏）';
+    }
+    button.addEventListener('click', () => {
+      if (visible.has(name)) visible.delete(name);
+      else visible.add(name);
+      updateLayer();
+      updateCount();
+    });
+    updateLayer();
+    image.src = path;
+  }
+  updateCount();
 }
 
 function updateCount() {
@@ -165,6 +209,14 @@ function setExpanded(expanded) {
 }
 expand.addEventListener('click', () => setExpanded(true));
 assemble.addEventListener('click', () => setExpanded(false));
-updateCount();
+const sourceButtons = document.querySelectorAll('button[data-source]');
+for (const button of sourceButtons) {
+  button.addEventListener('click', () => {
+    if (stage.dataset.source === button.dataset.source) return;
+    for (const option of sourceButtons) option.setAttribute('aria-pressed', String(option === button));
+    renderLayers(button.dataset.source);
+  });
+}
+renderLayers('gpt');
 </script>
 </html>
