@@ -3,15 +3,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>室内图层拆分对比</title>
+<link rel="stylesheet" href="site.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f3eb;color:#282f29;font:15px/1.55 "PingFang SC",sans-serif}main{max-width:1260px;margin:auto;padding:clamp(16px,4vw,48px)}h1{font:600 clamp(27px,4vw,43px)/1.2 "Songti SC",serif;margin:.35em 0}h2{margin:0;font-size:20px}h3{margin:0 0 8px}a{color:#304c3a}header,section{border-bottom:1px solid #d9d1c3;padding-bottom:20px;margin-bottom:22px}nav{display:flex;gap:16px;flex-wrap:wrap}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}figure{margin:0;min-width:0;background:#fffaf2;border:1px solid #d9d1c3;border-radius:8px;overflow:hidden}figure a.view,.missing{display:grid;place-items:center;aspect-ratio:16/10;background:conic-gradient(#e5dfd3 25%,#f3efe7 0 50%,#e5dfd3 0 75%,#f3efe7 0) 0 0/18px 18px}img{display:block;width:100%;height:100%;object-fit:contain;min-height:0}figcaption{padding:8px 12px;display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}figcaption span,.missing,p{color:#555a50}dialog{padding:10px;border:0;border-radius:8px;background:#fffaf2;max-width:96vw}dialog::backdrop{background:#171a17cc}dialog img{width:auto;max-width:92vw;max-height:82vh;margin:auto;background:#aaa}dialog button{display:block;margin:0 0 8px auto;padding:6px 12px}@media(max-width:480px){.pair{gap:6px}figcaption{padding:6px;font-size:12px}}
+.object-nav { position:sticky; top:0; z-index:1; gap:4px 8px; padding:8px 0; margin:0 0 16px; background:#f7f3eb; border-bottom:1px solid #d9d2c4; }
+.object-nav a { padding:5px 10px; border-radius:5px; text-decoration:none; }
+.object-nav a:hover { background:#ede9df; }
+#comparisons section { scroll-margin-top:100px; }
+#comparisons h2 { margin-bottom:8px; }
 </style>
 <main>
+<nav class="site-nav" aria-label="网站页面">
+  <a href="index.html">模型演示</a>
+  <a href="compare.html" aria-current="page">图层对比</a>
+</nav>
 <header>
 <h1>室内图层拆分对比</h1>
-<p>按对象并排查看原始导出。点击图片可放大，棋盘格衬在图像下方，透明通道以每张图下方的标注为准。</p>
-<nav><a href="index.html">ChatGPT 图层重组演示</a></nav>
+<p>Gemini 在左，ChatGPT 在右。点击图片可放大，原始文件可单独下载。</p>
 </header>
+<nav class="object-nav" aria-label="跳到指定图层"></nav>
 <div id="comparisons"></div>
 </main>
 <dialog><button type="button">关闭预览</button><img alt=""></dialog>
@@ -21,8 +31,14 @@ const dialog = document.querySelector('dialog');
 dialog.querySelector('button').onclick = () => dialog.close();
 const layers = [['背景','01-background'],['地毯','02-rug'],['矮柜','03-sideboard'],['落地灯','04-floor-lamp'],['扶手椅','05-armchair'],['龟背竹','06-monstera']];
 const rows = document.querySelector('#comparisons');
+const objectNav = document.querySelector('.object-nav');
 for (const [name, key] of layers) {
   const section = document.createElement('section');
+  section.id = key;
+  const jump = document.createElement('a');
+  jump.href = '#' + key;
+  jump.textContent = name;
+  objectNav.append(jump);
   const title = document.createElement('h2');
   title.textContent = name;
   const pair = document.createElement('div');

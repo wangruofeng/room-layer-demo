@@ -3,16 +3,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>室内场景 · 图层演示</title>
+<link rel="stylesheet" href="site.css">
 <style>
 :root { color-scheme: light; --paper:#f7f3eb; --ink:#262d28; --muted:#595e54; --line:#d9d2c4; --accent:#304837; }
 * { box-sizing:border-box; }
 body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.55 "PingFang SC","Microsoft YaHei",sans-serif; }
 main { max-width:1250px; padding:clamp(18px,4vw,56px); margin:auto; }
-header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:16px; padding-bottom:22px; border-bottom:1px solid var(--line); margin-bottom:24px; }
+header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:18px; padding-bottom:22px; border-bottom:1px solid var(--line); margin-bottom:24px; }
 h1 { font:600 clamp(26px,4vw,44px)/1.2 "Songti SC","Noto Serif CJK SC",serif; margin:0; }
 h2 { font-size:16px; margin:0; }
 .actions { display:flex; gap:8px; flex-wrap:wrap; }
-.toolbar { display:flex; flex-wrap:wrap; gap:12px 20px; }
+.toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:10px 20px; }
+.toolbar fieldset { min-width:0; margin:0; padding:0; border:0; }
+.toolbar legend { color:var(--muted); font-size:12px; margin-bottom:5px; padding:0; }
 button { font:inherit; color:inherit; cursor:pointer; }
 .actions button { border:1px solid var(--line); padding:8px 16px; border-radius:6px; background:transparent; }
 .actions button[aria-pressed="true"] { background:var(--accent); color:white; border-color:var(--accent); }
@@ -55,18 +58,27 @@ output { color:var(--muted); font-size:12px; }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
 </style>
 <main>
+<nav class="site-nav" aria-label="网站页面">
+  <a href="index.html" aria-current="page">模型演示</a>
+  <a href="compare.html">图层对比</a>
+</nav>
 <header>
   <h1>室内场景图层演示</h1>
-  <a href="compare.html" style="color:var(--accent)">查看 Gemini 对比</a>
   <div class="toolbar">
-  <div class="actions" role="group" aria-label="图层来源">
-    <button type="button" data-source="gpt" aria-pressed="true">ChatGPT</button>
-    <button type="button" data-source="gemini" aria-pressed="false">Gemini</button>
-  </div>
-  <div class="actions" role="group" aria-label="视图">
-    <button type="button" id="assemble" aria-pressed="true">合回原位</button>
-    <button type="button" id="expand" aria-pressed="false">展开全部</button>
-  </div>
+    <fieldset>
+      <legend>模型</legend>
+      <div class="actions">
+        <button type="button" data-source="gpt" aria-pressed="true">ChatGPT</button>
+        <button type="button" data-source="gemini" aria-pressed="false">Gemini</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>视图</legend>
+      <div class="actions">
+        <button type="button" id="assemble" aria-pressed="true">合回原位</button>
+        <button type="button" id="expand" aria-pressed="false">展开全部</button>
+      </div>
+    </fieldset>
   </div>
 </header>
 <p id="error" role="alert" hidden>部分图层加载失败，请刷新页面重试。</p>
