@@ -5,112 +5,358 @@
 <title>室内场景 · 图层演示</title>
 <link rel="stylesheet" href="site.css">
 <style>
-:root { color-scheme: light; --paper:#f7f3eb; --ink:#262d28; --muted:#595e54; --line:#d9d2c4; --accent:#304837; }
-* { box-sizing:border-box; }
-body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.55 "PingFang SC","Microsoft YaHei",sans-serif; }
-main { max-width:1250px; padding:clamp(18px,4vw,56px); margin:auto; }
-header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:18px; padding-bottom:22px; border-bottom:1px solid var(--line); margin-bottom:24px; }
-h1 { font:600 clamp(26px,4vw,44px)/1.2 "Songti SC","Noto Serif CJK SC",serif; margin:0; }
-h2 { font-size:16px; margin:0; }
-.actions { display:flex; gap:8px; flex-wrap:wrap; }
-.toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:10px 20px; }
-.toolbar fieldset { min-width:0; margin:0; padding:0; border:0; }
-.toolbar legend { color:var(--muted); font-size:12px; margin-bottom:5px; padding:0; }
-button { font:inherit; color:inherit; cursor:pointer; }
-.actions button { border:1px solid var(--line); padding:8px 16px; border-radius:6px; background:transparent; }
-.actions button[aria-pressed="true"] { background:var(--accent); color:white; border-color:var(--accent); }
-button:focus-visible { outline:2px solid #43694a; outline-offset:3px; }
-.workspace { display:grid; grid-template-columns:minmax(0,1fr) 245px; align-items:start; gap:20px; }
-.stage, .cutout, .thumb { background-color:#f2eee6; background-image:conic-gradient(#e6e0d5 25%,transparent 0 50%,#e6e0d5 0 75%,transparent 0); background-size:20px 20px; }
-.stage { position:relative; aspect-ratio:4/3; overflow:hidden; border-radius:8px; outline:1px solid var(--line); isolation:isolate; }
-.stage img { position:absolute; inset:0; width:100%; height:100%; transition:opacity 180ms ease; }
-.stage[data-source="gemini"] { aspect-ratio:16/9; }
-.stage .placed { position:absolute; overflow:hidden; pointer-events:none; transition:opacity 180ms ease; }
-.stage .placed img, .stage > img { pointer-events:none; }
-.stage .off { opacity:0; }
-.stage[hidden], .tiles[hidden] { display:none; }
-.tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-.tiles:not([hidden]),.stage:not([hidden]) { animation:appear 220ms ease-out; }
-@keyframes appear { from { opacity:.45; transform:translateY(4px); } }
-.tile { margin:0; overflow:hidden; border-radius:8px; border:1px solid var(--line); background:#fbf8f2; }
-.cutout,.thumb { display:grid; place-items:center; overflow:hidden; }
-.cutout { aspect-ratio:1; padding:12%; }
-.cutout canvas,.thumb canvas { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
-.tile.off canvas { visibility:hidden; }
-figcaption { padding:7px 10px; font-size:13px; }
-.tile.off figcaption { color:var(--muted); }
-aside { border:1px solid var(--line); border-radius:8px; background:#fbf8f2; padding:12px; }
-.panel-heading { display:flex; align-items:center; justify-content:space-between; padding:4px 5px 10px; gap:8px; }
-output { color:var(--muted); font-size:12px; }
-.layer-list { display:grid; gap:4px; }
-.layer { width:100%; min-height:52px; display:grid; grid-template-columns:42px 1fr auto; align-items:center; gap:9px; text-align:left; padding:5px; border:0; border-radius:5px; background:transparent; }
-.layer:hover { background:#ede9df; }
-.thumb { width:42px; height:42px; border-radius:3px; padding:3px; }
-.layer[aria-pressed="false"] .thumb { opacity:.45; }
-.state { font-size:12px; color:var(--muted); }
-.layer[aria-pressed="true"] .state { color:var(--accent); }
-.original { margin:32px 0 0; grid-column:1; }
-.original figcaption { margin-bottom:10px; font-weight:600; }
-.original img { display:block; width:100%; height:auto; border-radius:8px; }
-#error { color:#842e22; }
-@media(max-width:760px) { .workspace { grid-template-columns:1fr; } .layer-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:400px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .layer { grid-template-columns:32px 1fr auto; gap:5px; font-size:13px; } .thumb { width:32px; height:32px; } }
-@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px clamp(16px, 3vw, 38px);
+  padding: 8px clamp(12px, 2vw, 22px);
+  margin-bottom: clamp(24px, 3vw, 36px);
+  border-radius: var(--radius);
+  background: var(--inset);
+}
+.control { display: flex; align-items: center; gap: 8px 16px; }
+.control-title { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.switch input {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: #dcd6ca;
+  cursor: pointer;
+}
+.switch input::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #0003;
+  transition: transform 160ms ease;
+}
+.switch input:checked { background: var(--accent); }
+.switch input:checked::before { transform: translateX(16px); }
+.switch span { color: var(--muted); font-size: 14px; }
+.switch:not(:has(input:checked)) .switch-left,
+.switch:has(input:checked) .switch-right { color: var(--ink); font-weight: 600; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(222px, 22%, 272px);
+  align-items: center;
+  column-gap: clamp(18px, 3vw, 44px);
+}
+.preview-intro, .preview-media { grid-column: 1; min-width: 0; }
+.preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.preview-heading h2 { font-size: clamp(16px, 2vw, 23px); }
+.reference-button {
+  flex: none;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.reference-button:hover { background: #d5e0d3; }
+.image-description { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+
+.stage, .cutout, .thumb { background: var(--checker); }
+/* Horizontal defaults of the UI Lab Comparison Slider. */
+.comparison-frame {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  box-shadow: 0 8px 16px #0002;
+}
+.stage {
+  --split: 50%;
+  position: relative;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  border-radius: 16px;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.stage:active { cursor: grabbing; }
+.stage:focus-visible { outline: 3px solid royalblue; outline-offset: 3px; }
+.comparison-side, .stage-composite { position: absolute; inset: 0; pointer-events: none; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 180ms ease; pointer-events: none; }
+.stage .placed, .stage .registered-layer { position: absolute; overflow: hidden; pointer-events: none; transition: opacity 180ms ease; }
+.stage .registered-layer { inset: 0; width: 100%; height: 100%; }
+.stage .off { opacity: 0; }
+.comparison-before { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+.comparison-after { clip-path: inset(0 0 0 var(--split)); }
+.stage .comparison-original { object-fit: cover; }
+.comparison-key {
+  position: absolute;
+  top: 16px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #000a;
+  color: white;
+  font: 500 14px/1.4 system-ui, sans-serif;
+}
+.comparison-before .comparison-key { left: 16px; }
+.comparison-after .comparison-key { right: 16px; }
+.curtain-line {
+  position: absolute;
+  top: 0;
+  left: var(--split);
+  height: 100%;
+  width: 3px;
+  transform: translateX(-50%);
+  background: linear-gradient(to bottom, transparent 10%, white 30% 70%, transparent 90%);
+  pointer-events: none;
+}
+.curtain-grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 100%;
+  background: white;
+  box-shadow: 0 0 50px white;
+}
+.curtain-grip::after {
+  content: "";
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(circle, #111 1.4px, transparent 1.7px) 0 0 / 5px 5px;
+}
+.tiles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(8px, 1.4vw, 18px); }
+.tiles:not([hidden]), .comparison-frame:not([hidden]) { animation: appear 220ms ease-out; }
+@keyframes appear { from { opacity: .45; transform: translateY(4px); } }
+.tile { margin: 0; overflow: hidden; border-radius: var(--radius); background: var(--surface); }
+.cutout, .thumb { display: grid; place-items: center; overflow: hidden; }
+.cutout { aspect-ratio: 1; padding: 12%; }
+.cutout canvas, .thumb canvas { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.tile.off canvas { visibility: hidden; }
+.tile figcaption { padding: 9px 12px; font-size: 13px; font-weight: 600; }
+.tile.off figcaption { color: var(--muted); }
+
+.layer-panel {
+  padding: clamp(12px, 1.5vw, 18px);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 4px 10px; }
+output { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.layer-list { display: grid; gap: 4px; }
+.layer {
+  width: 100%;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 14px;
+}
+.layer:hover { background: var(--inset); }
+.thumb { width: 40px; height: 40px; border-radius: 6px; padding: 4px; }
+.layer[aria-pressed="false"] .thumb { opacity: .45; }
+.state { min-width: 35px; text-align: center; padding: 2px 5px; border-radius: 999px; font-size: 11px; color: var(--muted); }
+.layer[aria-pressed="true"] .state { color: var(--accent); background: var(--accent-soft); }
+#error { color: #842e22; margin-bottom: 16px; }
+
+@media (max-width: 800px) {
+  .workspace { grid-template-columns: minmax(0,1fr); }
+  .layer-panel { margin-top: 18px; }
+  .layer-list { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 10px; }
+}
+@media (max-width: 480px) {
+  .toolbar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .control { display: grid; justify-items: start; gap: 0; }
+  .switch { gap: 6px; }
+  .switch span { font-size: 12px; }
+  .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .layer { grid-template-columns: 30px minmax(0,1fr) auto; gap: 4px; font-size: 13px; }
+  .thumb { width: 30px; height: 30px; }
+}
 </style>
 <main>
-<nav class="site-nav" aria-label="网站页面">
-  <a href="index.html" aria-current="page">模型演示</a>
-  <a href="compare.html">图层对比</a>
-</nav>
-<header>
+<header class="masthead">
   <h1>室内场景图层演示</h1>
-  <div class="toolbar">
-    <fieldset>
-      <legend>模型</legend>
-      <div class="actions">
-        <button type="button" data-source="gpt" aria-pressed="true">ChatGPT</button>
-        <button type="button" data-source="gemini" aria-pressed="false">Gemini</button>
-      </div>
-    </fieldset>
-    <fieldset>
-      <legend>视图</legend>
-      <div class="actions">
-        <button type="button" id="assemble" aria-pressed="true">合回原位</button>
-        <button type="button" id="expand" aria-pressed="false">展开全部</button>
-      </div>
-    </fieldset>
-  </div>
+  <nav class="site-nav" aria-label="网站页面">
+    <a href="index.html" aria-current="page">模型演示</a>
+    <a href="compare.html">图层对比</a>
+  </nav>
 </header>
+<div class="toolbar" role="group" aria-label="演示设置">
+  <div class="control">
+    <span class="control-title">模型</span>
+    <label class="switch">
+      <span class="switch-left" aria-hidden="true">ChatGPT</span>
+      <input type="checkbox" id="model-switch" role="switch" aria-label="使用 Gemini 图层">
+      <span class="switch-right" aria-hidden="true">Gemini</span>
+    </label>
+  </div>
+  <div class="control">
+    <span class="control-title">视图</span>
+    <label class="switch">
+      <span class="switch-left" aria-hidden="true">重组</span>
+      <input type="checkbox" id="view-switch" role="switch" aria-label="展开图层">
+      <span class="switch-right" aria-hidden="true">展开</span>
+    </label>
+  </div>
+</div>
 <p id="error" role="alert" hidden>部分图层加载失败，请刷新页面重试。</p>
 <div class="workspace">
-  <section id="stage" class="stage" role="img" aria-label="重组后的室内场景"></section>
-  <section id="tiles" class="tiles" aria-label="展开后的图层" hidden></section>
-  <aside aria-labelledby="layers-title">
+  <div class="preview-intro">
+    <div class="preview-heading">
+      <h2 id="preview-title">ChatGPT 图层重组效果</h2>
+      <button type="button" id="open-original" class="reference-button" aria-haspopup="dialog" aria-controls="original">查看原图</button>
+    </div>
+    <p class="image-description" id="preview-description">拖动分界线，对照拆分前原图与当前可见图层的重组效果。</p>
+  </div>
+  <section class="preview-media" aria-labelledby="preview-title">
+    <div class="comparison-frame">
+      <div id="stage" class="stage" tabindex="0" role="slider" aria-label="拆分前原图占比" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+        <div class="comparison-side comparison-before">
+          <img class="comparison-original" src="original.png" width="1448" height="1086" alt="" draggable="false">
+          <span class="comparison-key" aria-hidden="true">拆分前原图</span>
+        </div>
+        <div class="comparison-side comparison-after">
+          <div class="stage-composite" role="img" aria-label="重组后的室内场景"></div>
+          <span class="comparison-key" aria-hidden="true">图层重组</span>
+        </div>
+        <div class="curtain-line" aria-hidden="true"><span class="curtain-grip"></span></div>
+      </div>
+    </div>
+    <div id="tiles" class="tiles" aria-label="展开后的图层" hidden></div>
+  </section>
+  <aside class="layer-panel" aria-labelledby="layers-title">
     <div class="panel-heading"><h2 id="layers-title">图层</h2><output id="count" aria-live="polite"></output></div>
     <div id="layer-list" class="layer-list"></div>
   </aside>
-  <figure class="original">
-    <figcaption>拆分前原图</figcaption>
-    <img src="original.png" width="1448" height="1086" alt="拆分前的室内场景，包含墨蓝扶手椅、龟背竹、落地灯、矮柜和地毯" loading="lazy">
-  </figure>
 </div>
+<dialog id="original" class="preview-dialog" aria-labelledby="original-title" aria-describedby="original-description">
+  <div class="dialog-heading">
+    <h2 id="original-title">拆分前原图</h2>
+    <form method="dialog">
+      <button class="preview-close" aria-label="关闭原图" autofocus></button>
+    </form>
+  </div>
+  <p id="original-description" class="image-description">ChatGPT 拆分时使用的输入图，用于对照重组后的效果。</p>
+  <img src="original.png" width="1448" height="1086" alt="拆分前的室内场景，包含墨蓝扶手椅、龟背竹、落地灯、矮柜和地毯" loading="lazy">
+</dialog>
 </main>
 <script src="gemini/results.js"></script>
 <script>
 const layers = [
   ['背景', '01-background', [0, 0, 1448, 1086], [0, 0, 2688, 1512]],
-  ['地毯', '02-rug', [6, 872, 1442, 1067], [78, 360, 2609, 1153], [2, 90, 96, 9]],
-  ['矮柜', '03-sideboard', [530, 547, 891, 809], [543, 239, 2144, 1361], [37, 61, 26, 30]],
-  ['落地灯', '04-floor-lamp', [1175, 204, 1404, 932], [1132, 71, 1556, 1441], [84, 21, 12, 75]],
-  ['扶手椅', '05-armchair', [108, 495, 600, 978], [729, 176, 1955, 1375], [8, 47, 32, 49]],
-  ['龟背竹', '06-monstera', [713, 396, 1225, 905], [651, 74, 2050, 1462], [48, 40, 29, 55]],
+  ['地毯', '02-rug', [6, 872, 1442, 1067], [78, 360, 2609, 1153], [4, 619, 1018, 752]],
+  ['矮柜', '03-sideboard', [530, 547, 891, 809], [543, 239, 2144, 1361], [378, 391, 630, 568]],
+  ['落地灯', '04-floor-lamp', [1175, 204, 1404, 932], [1132, 71, 1556, 1441], [834, 147, 990, 654]],
+  ['扶手椅', '05-armchair', [108, 495, 600, 978], [729, 176, 1955, 1375], [80, 353, 421, 689]],
+  ['龟背竹', '06-monstera', [713, 396, 1225, 905], [651, 74, 2050, 1462], [505, 283, 863, 638]],
 ];
+document.querySelector('#open-original').addEventListener('click', () => {
+  document.querySelector('#original').showModal();
+});
+
 const stage = document.querySelector('#stage');
+const composite = stage.querySelector('.stage-composite');
+const comparisonFrame = stage.parentElement;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let splitPosition = 50;
+let splitTarget = 50;
+let splitVelocity = 0;
+let activePointer = null;
+let lastMove = 0;
+let lastFrame = performance.now();
+let resumeAt = lastFrame + 1000;
+
+function paintComparison(value) {
+  splitPosition = Math.max(0, Math.min(100, value));
+  const percentage = Math.round(splitPosition);
+  stage.style.setProperty('--split', splitPosition + '%');
+  stage.setAttribute('aria-valuenow', percentage);
+  stage.setAttribute('aria-valuetext', '原图 ' + percentage + '%，重组 ' + (100 - percentage) + '%');
+}
+
+function moveComparison(event) {
+  const rect = stage.getBoundingClientRect();
+  const previous = splitPosition;
+  paintComparison((event.clientX - rect.left) / rect.width * 100);
+  const now = performance.now();
+  splitVelocity = Math.max(-.12, Math.min(.12, (splitPosition - previous) / Math.max(12, now - lastMove)));
+  lastMove = now;
+  resumeAt = now + 1600;
+  splitTarget = splitPosition;
+}
+
+stage.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  activePointer = event.pointerId;
+  stage.setPointerCapture(activePointer);
+  moveComparison(event);
+  splitVelocity = 0;
+});
+stage.addEventListener('pointermove', event => {
+  if (event.pointerId === activePointer) moveComparison(event);
+});
+stage.addEventListener('lostpointercapture', () => {
+  activePointer = null;
+  if (performance.now() - lastMove > 100) splitVelocity = 0;
+});
+stage.addEventListener('keydown', event => {
+  const positions = {
+    Home: 0, End: 100,
+    ArrowLeft: splitPosition - 1, ArrowRight: splitPosition + 1,
+    ArrowUp: splitPosition - 1, ArrowDown: splitPosition + 1,
+  };
+  if (!Object.hasOwn(positions, event.key)) return;
+  event.preventDefault();
+  splitVelocity = 0;
+  paintComparison(positions[event.key]);
+  splitTarget = splitPosition;
+  resumeAt = performance.now() + 2000;
+});
+
+function animateComparison(now) {
+  const elapsed = Math.min(40, now - lastFrame);
+  lastFrame = now;
+  if (!reducedMotion.matches && !comparisonFrame.hidden && activePointer === null) {
+    if (Math.abs(splitVelocity) > .001 && now - lastMove < 600) {
+      paintComparison(splitPosition + splitVelocity * elapsed);
+      splitVelocity *= Math.exp(-elapsed / 85);
+    } else if (now > resumeAt && !stage.matches(':focus-visible') && !document.querySelector('#original').open) {
+      if (Math.abs(splitTarget - splitPosition) < 1) {
+        splitTarget = splitPosition < 50 ? 65 + Math.random() * 25 : 10 + Math.random() * 25;
+      }
+      paintComparison(splitPosition + (splitTarget - splitPosition) * (1 - Math.exp(-elapsed / 850)));
+    }
+  }
+  requestAnimationFrame(animateComparison);
+}
+
+paintComparison(50);
+requestAnimationFrame(animateComparison);
 const tiles = document.querySelector('#tiles');
 const list = document.querySelector('#layer-list');
 const count = document.querySelector('#count');
-const assemble = document.querySelector('#assemble');
-const expand = document.querySelector('#expand');
+const viewSwitch = document.querySelector('#view-switch');
 const visible = new Set(layers.map(([name]) => name));
 
 function preview(image, bounds, limit) {
@@ -128,11 +374,20 @@ function preview(image, bounds, limit) {
   return canvas;
 }
 
+// Gemini exports centered objects on 16:9 canvases. The target bounds use
+// the 1024 × 768 input photo's coordinates, independently of the export size.
+const geminiScene = { width: 1024, height: 768 };
+
 function placeImage(image, bounds, frame) {
   const placed = document.createElement('div');
   placed.className = 'placed';
-  const [x, y, width, height] = frame;
-  Object.assign(placed.style, { left: x + '%', top: y + '%', width: width + '%', height: height + '%' });
+  const [x, y, rightEdge, bottomEdge] = frame;
+  Object.assign(placed.style, {
+    left: 100 * x / geminiScene.width + '%',
+    top: 100 * y / geminiScene.height + '%',
+    width: 100 * (rightEdge - x) / geminiScene.width + '%',
+    height: 100 * (bottomEdge - y) / geminiScene.height + '%',
+  });
   const [left, top, right, bottom] = bounds;
   const cropWidth = right - left;
   const cropHeight = bottom - top;
@@ -146,11 +401,53 @@ function placeImage(image, bounds, frame) {
   return placed;
 }
 
+function drawGeminiLayer(image, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'registered-layer';
+  canvas.width = geminiScene.width;
+  canvas.height = geminiScene.height;
+  image.addEventListener('load', () => draw(canvas.getContext('2d')), { once: true });
+  return canvas;
+}
+
+function placeGeminiBackground(image) {
+  return drawGeminiLayer(image, context => {
+    // Align the wall and window landmarks first, then extend the visible floor
+    // to fill the taller input frame without stretching the upper room.
+    const exportFloorY = 1400;
+    const sceneFloorY = 570;
+    context.drawImage(image, 0, 0, image.naturalWidth, exportFloorY,
+      0, 0, geminiScene.width, sceneFloorY);
+    context.drawImage(image, 0, exportFloorY, image.naturalWidth, image.naturalHeight - exportFloorY,
+      0, sceneFloorY, geminiScene.width, geminiScene.height - sceneFloorY);
+  });
+}
+
+function placeGeminiRug(image, bounds, frame) {
+  return drawGeminiLayer(image, context => {
+    const [left, top, right, bottom] = frame;
+    const [, sourceTop, , sourceBottom] = bounds;
+    const height = bottom - top;
+    const sourceStep = (sourceBottom - sourceTop) / height;
+    // Match the rear and front edges of the rug separately, since the
+    // isolated Gemini export narrows more sharply toward the back.
+    for (let row = 0; row < height; row += 1) {
+      const fraction = row / (height - 1);
+      const sourceLeft = 440 + (75 - 440) * fraction;
+      const sourceRight = 2250 + (2612 - 2250) * fraction;
+      const targetLeft = 64 + (left - 64) * fraction;
+      const targetRight = 986 + (right - 986) * fraction;
+      context.drawImage(image, sourceLeft, sourceTop + row * sourceStep, sourceRight - sourceLeft, sourceStep,
+        targetLeft, top + row, targetRight - targetLeft, 1);
+    }
+  });
+}
+
 function renderLayers(source) {
   const gemini = source === 'gemini';
   document.querySelector('#error').hidden = true;
   stage.dataset.source = source;
-  stage.replaceChildren();
+  composite.replaceChildren();
   tiles.replaceChildren();
   list.replaceChildren();
   for (const [name, file, gptBounds, geminiBounds, frame] of layers) {
@@ -158,11 +455,16 @@ function renderLayers(source) {
     const path = gemini ? geminiResults[file].file : file + '.png';
     const image = new Image();
     image.alt = '';
+    let stageLayer = image;
+    if (gemini) {
+      if (!frame) stageLayer = placeGeminiBackground(image);
+      else if (file === '02-rug') stageLayer = placeGeminiRug(image, bounds, frame);
+      else stageLayer = placeImage(image, bounds, frame);
+    }
     image.addEventListener('error', () => {
-      if (image.isConnected) document.querySelector('#error').hidden = false;
+      if (stageLayer.isConnected) document.querySelector('#error').hidden = false;
     });
-    const stageLayer = gemini && frame ? placeImage(image, bounds, frame) : image;
-    stage.append(stageLayer);
+    composite.append(stageLayer);
 
     const tile = document.createElement('figure');
     tile.className = 'tile';
@@ -210,25 +512,40 @@ function renderLayers(source) {
 
 function updateCount() {
   count.textContent = visible.size + ' / ' + layers.length + ' 可见';
-  stage.setAttribute('aria-label', visible.size ? '重组场景，可见图层：' + [...visible].join('、') : '所有图层已隐藏');
+  composite.setAttribute('aria-label', visible.size ? '重组场景，可见图层：' + [...visible].join('、') : '所有图层已隐藏');
 }
 
-function setExpanded(expanded) {
-  stage.hidden = expanded;
-  tiles.hidden = !expanded;
-  expand.setAttribute('aria-pressed', String(expanded));
-  assemble.setAttribute('aria-pressed', String(!expanded));
+function updatePreviewCopy() {
+  const model = stage.dataset.source === 'gemini' ? 'Gemini' : 'ChatGPT';
+  document.querySelector('#preview-title').textContent = model + (comparisonFrame.hidden ? ' 拆分图层' : ' 图层重组效果');
+  document.querySelector('#preview-description').textContent = comparisonFrame.hidden
+    ? '分别查看六个图层，可单独显示或隐藏。'
+    : '拖动分界线，对照拆分前原图与当前可见图层的重组效果。';
 }
-expand.addEventListener('click', () => setExpanded(true));
-assemble.addEventListener('click', () => setExpanded(false));
-const sourceButtons = document.querySelectorAll('button[data-source]');
-for (const button of sourceButtons) {
-  button.addEventListener('click', () => {
-    if (stage.dataset.source === button.dataset.source) return;
-    for (const option of sourceButtons) option.setAttribute('aria-pressed', String(option === button));
-    renderLayers(button.dataset.source);
-  });
+
+function updateView() {
+  comparisonFrame.hidden = viewSwitch.checked;
+  tiles.hidden = !viewSwitch.checked;
+  updatePreviewCopy();
 }
-renderLayers('gpt');
+viewSwitch.addEventListener('change', updateView);
+const modelSwitch = document.querySelector('#model-switch');
+function applyModel() {
+  const gemini = modelSwitch.checked;
+  const source = gemini ? 'gemini/original.webp' : 'original.png';
+  for (const image of document.querySelectorAll('.comparison-original, #original img')) {
+    image.width = gemini ? 1024 : 1448;
+    image.height = gemini ? 768 : 1086;
+    image.src = source;
+  }
+  document.querySelector('#original-description').textContent =
+    (gemini ? 'Gemini' : 'ChatGPT') + ' 拆分时使用的输入图，用于对照重组后的效果。';
+  renderLayers(gemini ? 'gemini' : 'gpt');
+  updatePreviewCopy();
+}
+
+modelSwitch.addEventListener('change', applyModel);
+applyModel();
+updateView();
 </script>
 </html>
