@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>室内场景 · 图层演示</title>
+<style>
+:root { color-scheme: light; --paper:#f7f3eb; --ink:#262d28; --muted:#595e54; --line:#d9d2c4; --accent:#304837; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.55 "PingFang SC","Microsoft YaHei",sans-serif; }
+main { max-width:1250px; padding:clamp(18px,4vw,56px); margin:auto; }
+header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:16px; padding-bottom:22px; border-bottom:1px solid var(--line); margin-bottom:24px; }
+h1 { font:600 clamp(26px,4vw,44px)/1.2 "Songti SC","Noto Serif CJK SC",serif; margin:0; }
+h2 { font-size:16px; margin:0; }
+.actions { display:flex; gap:8px; }
+button { font:inherit; color:inherit; cursor:pointer; }
+.actions button { border:1px solid var(--line); padding:8px 16px; border-radius:6px; background:transparent; }
+.actions button[aria-pressed="true"] { background:var(--accent); color:white; border-color:var(--accent); }
+button:focus-visible { outline:2px solid #43694a; outline-offset:3px; }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) 245px; align-items:start; gap:20px; }
+.stage, .cutout, .thumb { background-color:#f2eee6; background-image:conic-gradient(#e6e0d5 25%,transparent 0 50%,#e6e0d5 0 75%,transparent 0); background-size:20px 20px; }
+.stage { position:relative; aspect-ratio:4/3; overflow:hidden; border-radius:8px; outline:1px solid var(--line); isolation:isolate; }
+.stage img { position:absolute; inset:0; width:100%; height:100%; transition:opacity 180ms ease; }
+.stage img.off { opacity:0; }
+.stage img.off, .stage img:not(.off) { pointer-events:none; }
+.stage[hidden], .tiles[hidden] { display:none; }
+.tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.tiles:not([hidden]),.stage:not([hidden]) { animation:appear 220ms ease-out; }
+@keyframes appear { from { opacity:.45; transform:translateY(4px); } }
+.tile { margin:0; overflow:hidden; border-radius:8px; border:1px solid var(--line); background:#fbf8f2; }
+.cutout,.thumb { display:grid; place-items:center; overflow:hidden; }
+.cutout { aspect-ratio:1; padding:12%; }
+.cutout canvas,.thumb canvas { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
+.tile.off canvas { visibility:hidden; }
+figcaption { padding:7px 10px; font-size:13px; }
+.tile.off figcaption { color:var(--muted); }
+aside { border:1px solid var(--line); border-radius:8px; background:#fbf8f2; padding:12px; }
+.panel-heading { display:flex; align-items:center; justify-content:space-between; padding:4px 5px 10px; gap:8px; }
+output { color:var(--muted); font-size:12px; }
+.layer-list { display:grid; gap:4px; }
+.layer { width:100%; min-height:52px; display:grid; grid-template-columns:42px 1fr auto; align-items:center; gap:9px; text-align:left; padding:5px; border:0; border-radius:5px; background:transparent; }
+.layer:hover { background:#ede9df; }
+.thumb { width:42px; height:42px; border-radius:3px; padding:3px; }
+.layer[aria-pressed="false"] .thumb { opacity:.45; }
+.state { font-size:12px; color:var(--muted); }
+.layer[aria-pressed="true"] .state { color:var(--accent); }
+#error { color:#842e22; }
+@media(max-width:760px) { .workspace { grid-template-columns:1fr; } .layer-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:400px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .layer { grid-template-columns:32px 1fr auto; gap:5px; font-size:13px; } .thumb { width:32px; height:32px; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+</style>
+<main>
+<header>
+  <h1>室内场景图层演示</h1>
+  <div class="actions" role="group" aria-label="视图">
+    <button type="button" id="assemble" aria-pressed="true">合回原位</button>
+    <button type="button" id="expand" aria-pressed="false">展开全部</button>
+  </div>
+</header>
+<p id="error" role="alert" hidden>部分图层加载失败。请将 HTML 和六张 PNG 放在同一个文件夹后重新打开。</p>
+<div class="workspace">
+  <section id="stage" class="stage" role="img" aria-label="重组后的室内场景"></section>
+  <section id="tiles" class="tiles" aria-label="展开后的图层" hidden></section>
+  <aside aria-labelledby="layers-title">
+    <div class="panel-heading"><h2 id="layers-title">图层</h2><output id="count" aria-live="polite"></output></div>
+    <div id="layer-list" class="layer-list"></div>
+  </aside>
+</div>
+</main>
+<script>
+const layers = [
+  ['背景', '01-background', [0, 0, 1448, 1086]],
+  ['地毯', '02-rug', [6, 872, 1442, 1067]],
+  ['矮柜', '03-sideboard', [530, 547, 891, 809]],
+  ['落地灯', '04-floor-lamp', [1175, 204, 1404, 932]],
+  ['扶手椅', '05-armchair', [108, 495, 600, 978]],
+  ['龟背竹', '06-monstera', [713, 396, 1225, 905]],
+];
+const stage = document.querySelector('#stage');
+const tiles = document.querySelector('#tiles');
+const list = document.querySelector('#layer-list');
+const count = document.querySelector('#count');
+const assemble = document.querySelector('#assemble');
+const expand = document.querySelector('#expand');
+const visible = new Set(layers.map(([name]) => name));
+
+function preview(image, bounds, limit) {
+  const [left, top, right, bottom] = bounds;
+  const width = right - left;
+  const height = bottom - top;
+  const scale = Math.min(1, limit / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  canvas.setAttribute('aria-hidden', 'true');
+  image.addEventListener('load', () => {
+    canvas.getContext('2d').drawImage(image, left, top, width, height, 0, 0, canvas.width, canvas.height);
+  }, { once: true });
+  return canvas;
+}
+
+for (const [name, file, bounds] of layers) {
+  const image = new Image();
+  image.alt = '';
+  image.addEventListener('error', () => { document.querySelector('#error').hidden = false; });
+  stage.append(image);
+
+  const tile = document.createElement('figure');
+  tile.className = 'tile';
+  const cutout = document.createElement('div');
+  cutout.className = 'cutout';
+  cutout.append(preview(image, bounds, 500));
+  const caption = document.createElement('figcaption');
+  caption.textContent = name;
+  tile.append(cutout, caption);
+  tiles.append(tile);
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'layer';
+  button.setAttribute('aria-pressed', 'true');
+  button.setAttribute('aria-label', name);
+  const thumb = document.createElement('span');
+  thumb.className = 'thumb';
+  thumb.append(preview(image, bounds, 76));
+  const label = document.createElement('span');
+  label.textContent = name;
+  const state = document.createElement('span');
+  state.className = 'state';
+  state.textContent = '显示';
+  button.append(thumb, label, state);
+  list.prepend(button);
+
+  button.addEventListener('click', () => {
+    const show = !visible.has(name);
+    if (show) visible.add(name);
+    else visible.delete(name);
+    button.setAttribute('aria-pressed', String(show));
+    state.textContent = show ? '显示' : '隐藏';
+    image.classList.toggle('off', !show);
+    tile.classList.toggle('off', !show);
+    caption.textContent = show ? name : name + '（已隐藏）';
+    updateCount();
+  });
+  image.src = file + '.png';
+}
+
+function updateCount() {
+  count.textContent = visible.size + ' / ' + layers.length + ' 可见';
+  stage.setAttribute('aria-label', visible.size ? '重组场景，可见图层：' + [...visible].join('、') : '所有图层已隐藏');
+}
+
+function setExpanded(expanded) {
+  stage.hidden = expanded;
+  tiles.hidden = !expanded;
+  expand.setAttribute('aria-pressed', String(expanded));
+  assemble.setAttribute('aria-pressed', String(!expanded));
+}
+expand.addEventListener('click', () => setExpanded(true));
+assemble.addEventListener('click', () => setExpanded(false));
+updateCount();
+</script>
+</html>
